@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score de crédito por fluxo de caixa</title>
+<meta name="description" content="O fluxo de caixa da conta corrente antes do empréstimo prevê inadimplência? Logit com e sem variáveis de fluxo de caixa nos dados públicos Berka (PKDD'99).">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+/* Shared look for the four project pages. Copy this file into each repo as site/style.css;
+   build_site.py inlines it, so each page stays a single self-contained index.html. */
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --ink: #1b1f24;
+  --ink-2: #4a525c;
+  --ink-3: #7a828c;
+  --rule: #e3e0d8;
+  --accent: #0f5c4d;        /* deep green: links, headline numbers */
+  --accent-soft: #e6f0ed;
+  --on-accent: #ffffff;
+  --warn: #9a3b12;          /* limitations, failed checks */
+  --warn-soft: #f8ece5;
+  --serif: "Source Serif 4", Georgia, serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --w: 980px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a; --surface: #1b1f23; --ink: #e8e6e1; --ink-2: #b4b8bd; --ink-3: #868c93;
+    --rule: #2d3237; --accent: #6cc3ad; --accent-soft: #1d2f2a; --on-accent: #0c211c; --warn: #e79a72; --warn-soft: #33241c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+main { max-width: var(--w); margin: 0 auto; padding: 48px 24px 96px; }
+header.page { border-bottom: 1px solid var(--rule); padding-bottom: 28px; margin-bottom: 36px; }
+.kicker { font: 600 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(30px, 4.4vw, 44px)/1.12 var(--serif); margin: 12px 0 14px; letter-spacing: -.01em; }
+h2 { font: 700 26px/1.25 var(--serif); margin: 56px 0 12px; }
+h3 { font: 600 17px/1.35 var(--sans); margin: 28px 0 8px; }
+p, li { color: var(--ink-2); max-width: 70ch; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 66ch; }
+.byline { margin-top: 18px; font-size: 14px; color: var(--ink-3); display: flex; gap: 18px; flex-wrap: wrap; }
+a { color: var(--accent); text-underline-offset: 3px; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+
+/* headline numbers */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 28px 0 8px; }
+.kpi { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; }
+.kpi .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.kpi .value { font: 700 30px/1.15 var(--serif); color: var(--accent); margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 13px; color: var(--ink-3); }
+
+/* panels and controls */
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 20px 22px; margin: 18px 0; }
+.panel-title { font-weight: 600; margin: 0 0 4px; color: var(--ink); }
+.panel-sub { font-size: 14px; color: var(--ink-3); margin: 0 0 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; margin-bottom: 14px; }
+.controls label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
+select, input[type=number] { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); }
+input[type=range] { width: 220px; accent-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { max-width: 100%; height: auto; }
+.caption { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
+
+/* tables */
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--ink-3); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+
+/* honesty blocks */
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+.callout p { margin: 4px 0; color: var(--ink); }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+nav.toc { font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
+footer.page { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
+.katex { font-size: 1.05em; }
+@media (max-width: 640px) { main { padding: 28px 16px 64px; } h2 { font-size: 22px; } }
+
+</style>
+<style>
+/* page-specific chart styles (site/style.css is shared and kept unchanged) */
+:root { --s-base: #f47230; --s-main: #257de0; --grid: #ebe8e1; --axis: #c9c5bb; }
+@media (prefers-color-scheme: dark) { :root { --s-base: #e76624; --s-main: #338ced; --grid: #2a2f34; --axis: #4a5057; } }
+.panel { position: relative; }
+.chart svg { display: block; width: 100%; }
+.chart svg text { font-family: var(--sans); }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.tick { fill: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.axt { fill: var(--ink-2); font-size: 12px; }
+.ref { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+.reflabel { fill: var(--ink-3); font-size: 12px; }
+.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dlabel { fill: var(--ink); font-size: 12px; font-weight: 500; }
+.xhair { stroke: var(--ink-3); stroke-width: 1; }
+.dot { stroke: var(--surface); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.key { display: inline-block; width: 18px; border-top: 2px solid; }
+.tip { position: absolute; pointer-events: none; display: none; z-index: 5; background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--ink-2); box-shadow: 0 6px 18px rgba(0,0,0,.10); min-width: 170px; }
+.tip .tt { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 8px; line-height: 1.5; }
+.tip b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.outv { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.simgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin: 6px 0 16px; }
+.simcard { border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; background: var(--bg); }
+.simcard h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.metrics { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 14px; margin: 0; }
+.metrics dt { color: var(--ink-2); }
+.metrics dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.sc-wrap { overflow-x: auto; }
+table.sc { min-width: 760px; }
+table.sc td, table.sc th { text-align: left; vertical-align: top; padding: 6px 6px; }
+table.sc th[scope=row] { font-weight: 500; color: var(--ink); font-size: 13px; text-transform: none; letter-spacing: 0; width: 190px; }
+.bin { width: 100%; font: inherit; font-size: 12px; text-align: left; border: 1px solid var(--rule); background: var(--bg); color: var(--ink-2);
+  border-radius: 8px; padding: 5px 8px; cursor: pointer; line-height: 1.3; }
+.bin .bp { display: block; font-weight: 600; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bin[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.bin:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sc-hint { display: none; font-size: 13px; color: var(--ink-3); margin: 0 0 6px; }
+@media (max-width: 640px) {
+  table.sc { min-width: 620px; }
+  table.sc th[scope=row] { width: 112px; position: sticky; left: 0; z-index: 1; background: var(--surface); }
+  .sc-hint { display: block; }
+}
+.sc-total { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.sc-total .kpi .value { font-size: 26px; }
+.callout.warn ul { margin: 6px 0 10px; padding-left: 20px; }
+.callout.warn li { color: var(--ink); margin: 6px 0; }
+.eq { overflow-x: auto; }
+ol.steps li, ol.refs li { margin: 8px 0; }
+ol.refs a, #dados a { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+<header class="page">
+  <div class="kicker">Crédito · Pessoa física</div>
+  <h1>Score de crédito por fluxo de caixa</h1>
+  <p class="lede">O dinheiro que entra e sai da conta corrente nos seis meses antes de um empréstimo ajuda a prever se ele
+  vai dar errado, além do valor, do prazo e do perfil do cliente? Nos dados públicos de um banco tcheco dos anos 1990, sim:
+  fora do tempo, nove variáveis de fluxo de caixa elevam a AUC de 0,757 para 0,912, com intervalo largo porque
+  o teste tem só 20 inadimplentes.</p>
+  <div class="byline"><span>Rômulo</span><span>Atualizado em 29 de dezembro de 2026</span>
+    <a href="https://github.com/romulohsp21/cashflow-credit-score">Código e metodologia no GitHub</a></div>
+  <nav class="toc" aria-label="Sumário">
+    <a href="#paineis">Painéis</a><a href="#como-ler">Como ler</a><a href="#metodologia">Metodologia</a>
+    <a href="#como-replicar">Como replicar</a><a href="#dados">Dados</a><a href="#limitacoes">Limitações</a>
+    <a href="#referencias">Referências</a>
+  </nav>
+</header>
+
+<section class="kpis" aria-label="Números principais">
+  <div class="kpi"><div class="label">AUC fora do tempo</div><div class="value">0,912</div>
+    <div class="note">contra 0,757 do modelo base; teste com 261 empréstimos (20 ruins)</div></div>
+  <div class="kpi"><div class="label">Ganho de AUC</div><div class="value">+0,155</div>
+    <div class="note">IC 95% bootstrap pareado: +0,024 a +0,286</div></div>
+  <div class="kpi"><div class="label">Teste do bloco de fluxo de caixa</div><div class="value">χ²(9) = 168</div>
+    <div class="note">razão de verossimilhança, p ≈ 1,7 × 10⁻³¹</div></div>
+</section>
+
+<div class="callout warn">
+  <p><span class="badge warn">Leia antes</span> Os 21 empréstimos com saldo negativo antes da concessão ficaram todos ruins
+  (separação perfeita), e o modelo superestima a PD fora do tempo. Veja <a href="#limitacoes">Limitações</a>.</p>
+</div>
+
+<section id="paineis">
+<h2>Painéis</h2>
+
+<div class="panel" id="p-roc">
+  <p class="panel-title">Curva ROC fora do tempo: modelo base contra modelo com fluxo de caixa</p>
+  <p class="panel-sub">Treino: 421 empréstimos de jul/1993 a jun/1997. Teste: 261 empréstimos de jul/1997 a dez/1998.</p>
+  <div class="controls">
+    <label>Modelo com fluxo de caixa
+      <span class="seg" id="roc-var" role="group" aria-label="Versão do modelo com fluxo de caixa">
+        <button type="button" data-v="main" aria-pressed="true">Pré-registrado (9 variáveis)</button>
+        <button type="button" data-v="r5" aria-pressed="false">Sem saldo negativo (R5, post hoc)</button>
+      </span></label>
+  </div>
+  <div class="legend" id="roc-legend"></div>
+  <div class="chart" id="roc-chart"></div>
+  <p class="caption">Passe o cursor (ou use as setas com o gráfico em foco) para ler a fração de ruins barrados a cada fração de bons recusados.
+  AUCs: <code>results/headline.json</code>; curvas: previsões fora do tempo reconstruídas com o código do repositório.
+  Fonte: dados Berka (PKDD'99); cálculo do autor.</p>
+</div>
+
+<div class="panel" id="p-sim">
+  <p class="panel-title">Simulador de corte: quem seria aprovado no período de teste</p>
+  <p class="panel-sub">Aprovam-se os empréstimos de menor PD prevista, até a taxa de aprovação escolhida.
+  261 empréstimos, 20 ruins.</p>
+  <div class="controls">
+    <label>Taxa de aprovação
+      <input type="range" id="sim-range" min="5" max="100" step="1" value="80" aria-describedby="sim-out">
+      <output id="sim-out" class="outv">80%</output></label>
+  </div>
+  <div class="simgrid" id="sim-cards"></div>
+  <div class="legend" id="sim-legend"></div>
+  <div class="chart" id="sim-chart"></div>
+  <p class="caption">Curva: taxa de ruins entre os aprovados para cada taxa de aprovação; os pontos marcam a taxa escolhida.
+  Ilustração da ordenação no próprio período de teste. Fonte: dados Berka (PKDD'99); cálculo do autor.</p>
+</div>
+
+<div class="panel" id="p-sc">
+  <p class="panel-title">Scorecard: pontos por faixa de cada variável</p>
+  <p class="panel-sub">Clique numa faixa por linha para montar um cliente; o total vira PD pela escala do scorecard
+  (600 pontos = chance de 50 bons para 1 ruim; +20 pontos dobram a chance).</p>
+  <div class="controls">
+    <label>Versão
+      <span class="seg" id="sc-ver" role="group" aria-label="Versão do scorecard">
+        <button type="button" data-v="teaching" aria-pressed="true">Didática: regra de corte + R5 (post hoc)</button>
+        <button type="button" data-v="preregistered" aria-pressed="false">Pré-registrada</button>
+      </span></label>
+  </div>
+  <div class="sc-total" id="sc-total"></div>
+  <p class="caption" id="sc-note"></p>
+  <p class="sc-hint">Deslize a tabela para o lado para ver todas as faixas.</p>
+  <div class="sc-wrap"><table class="sc"><thead><tr><th scope="col">Variável</th><th scope="col" colspan="5">Faixas (pontos)</th></tr></thead>
+    <tbody id="sc-body"></tbody></table></div>
+  <p class="caption">Pontos: <code>results/tables/scorecard_points_*.csv</code>; taxas por faixa: <code>score_bands_*.csv</code>.
+  Dentro da amostra completa (682 empréstimos), só para ilustrar. Fonte: dados Berka (PKDD'99).</p>
+</div>
+</section>
+
+<section id="como-ler">
+<h2>Como ler</h2>
+<p>A curva ROC mostra, para cada corte, que fração dos ruins o modelo barra (eixo vertical) e que fração dos bons recusa junto
+(eixo horizontal); a AUC é a chance de um ruim ao acaso ter PD maior que um bom. O modelo com fluxo de caixa fica acima do base
+em quase toda a curva, e tirar a variável de saldo negativo (R5) quase não muda o desenho. No simulador, aprovando os 80% de menor
+PD, o modelo base deixa passar 9 dos 20 ruins e o com fluxo de caixa, 4. O que se transfere é a
+ordenação, não o nível da PD.</p>
+</section>
+
+<section id="metodologia">
+<h2>Metodologia</h2>
+<p>Desenho pré-registrado em <a href="https://github.com/romulohsp21/cashflow-credit-score/blob/main/docs/design.md"><code>docs/design.md</code></a>;
+o que veio depois dos resultados está marcado como <em>post hoc</em>. 682 empréstimos, um por conta; <strong>ruim</strong> = status
+B ou D (76, 11,1%). As variáveis usam só transações anteriores ao empréstimo (180 dias em seis "meses" de 30 dias):
+saldo médio e mínimo, meses com saldo negativo, log da entrada média, CV das entradas, fração de entradas regulares, saídas/entradas,
+prestação/entrada e desvio-padrão do saldo, winsorizadas em 1% e 99% no treino.</p>
+
+<div class="eq">$$\Pr(\text{ruim}_i = 1 \mid x_i) = \frac{1}{1 + e^{-(\beta_0 + x_i^\top \beta)}}$$</div>
+<p>Logit sem penalização. O modelo base usa valor, prazo, idade, sexo e duas variáveis do distrito; o completo soma as nove de fluxo de caixa.</p>
+
+<div class="eq">$$LR = 2\,(\ell_{\text{completo}} - \ell_{\text{base}}) \sim \chi^2_{9}$$</div>
+<p>Testa se o bloco de fluxo de caixa melhora o ajuste: aqui χ²(9) = 168, p ≈ 1,7 × 10⁻³¹.</p>
+
+<div class="eq">$$\text{AUC} = \Pr\big(\hat p_{\text{ruim}} > \hat p_{\text{bom}}\big)$$</div>
+<p>Mede a ordenação. Teste principal fora do tempo (treino antes de 1/7/1997, teste depois), IC do ganho por 2.000 reamostragens
+pareadas; validação cruzada 5×20: 0,627 contra 0,854, com o modelo completo vencendo em 20 de 20 repetições.</p>
+
+<div class="eq">$$\text{score} = \text{offset} + \tfrac{20}{\ln 2}\,\ln(\text{chance de bom}), \qquad \text{offset} = 600 - \tfrac{20}{\ln 2}\ln 50$$</div>
+<p>Escala do scorecard: 600 pontos = 50 bons para 1 ruim, cada +20 pontos dobram a chance; os pontos de cada faixa (quintis) vêm dos coeficientes.</p>
+</section>
+
+<section id="como-replicar">
+<h2>Como replicar</h2>
+<p>Com Python 3.11+, na raiz do repositório. Os comandos com <code>-c</code> rodam uma etapa isolada; <code>run_all.py</code> roda todas.</p>
+<ol class="steps">
+  <li><strong>Ambiente.</strong> Instale as versões fixadas: <code>pip install -r requirements.txt</code>.</li>
+  <li><strong>Dados</strong> — <code>src/cfscore/download.py</code> baixa os oito arquivos <code>.asc</code> de um espelho fixado num commit
+  e confere contagens e hashes; <code>src/cfscore/data.py</code> lê as tabelas e monta a base de empréstimos com o alvo (B/D = ruim).
+  <code>python -c "import sys; sys.path.insert(0,'src'); from cfscore import download; download.download()"</code></li>
+  <li><strong>Variáveis</strong> — <code>src/cfscore/features.py</code> reconstrói o saldo diário, corta a janela de 180 dias antes do
+  empréstimo e calcula as nove variáveis (<code>build_features</code>, <code>Winsoriser</code>).
+  <code>python -c "import sys; sys.path.insert(0,'src'); from cfscore import pipeline; print(pipeline.build_dataset().shape)"</code></li>
+  <li><strong>Modelos</strong> — <code>src/cfscore/models.py</code>: <code>Logit</code>, <code>oot_split</code>, <code>lr_test</code>,
+  <code>bootstrap_auc</code> e <code>repeated_cv</code>. Comece pelo notebook <code>notebooks/tutorial.ipynb</code>, que faz cada passo à mão.</li>
+  <li><strong>Scorecard</strong> — <code>src/cfscore/scorecard.py</code> converte coeficientes em pontos por quintil (<code>build_scorecard</code>)
+  e pontos em PD (<code>pd_from_score</code>).</li>
+  <li><strong>Tudo junto</strong> — <code>src/cfscore/pipeline.py</code> encadeia as etapas e grava <code>results/</code>:
+  <code>python run_all.py</code> (cerca de 3 minutos).</li>
+  <li><strong>Conferir</strong> — testes de integridade, de ausência de olhar o futuro e desta página:
+  <code>python -m pytest -q</code>; a página sai de <code>python site/build_site.py</code>.</li>
+</ol>
+<p>Tempo estimado: ~1 semana de estudo.</p>
+</section>
+
+<section id="dados">
+<h2>Dados</h2>
+<ul>
+  <li><strong>Fonte:</strong> PKDD'99 Discovery Challenge, conjunto "financial" (Berka), banco tcheco real e anonimizado
+  (<a href="https://sorry.vse.cz/~berka/challenge/pkdd1999/berka.htm">berka.htm</a>); arquivos originais de um espelho fixado:
+  <a href="https://github.com/jlacko/berka-dataset/tree/77e9972a1ead107e5f42a91dd989d587bff055a4">jlacko/berka-dataset@77e9972</a>
+  (hashes em <code>data/raw/manifest.json</code>).</li>
+  <li><strong>Tabelas:</strong> <code>loan</code>, <code>account</code>, <code>client</code>, <code>disp</code>, <code>trans</code> e
+  <code>district</code> (A11 salário médio, A13 desemprego de 1996).</li>
+  <li><strong>Período:</strong> empréstimos de jul/1993 a dez/1998; status observado no fim de 1998. Nada é sintético.</li>
+</ul>
+</section>
+
+<section id="limitacoes">
+<h2>Limitações</h2>
+<div class="callout warn">
+<ul>
+  <li><strong>Separação perfeita no saldo negativo.</strong> Os 21 empréstimos com algum mês de saldo negativo ficaram ruins
+  (21 de 21); o coeficiente não tem estimativa finita. Sem a variável (R5, post hoc), o ganho fica em +0,153
+  (IC +0,029 a +0,277).</li>
+  <li><strong>Superestimação da PD fora do tempo.</strong> PD média prevista de 12,3% contra 7,7% observado no teste: o
+  modelo ordena bem, mas precisaria de recalibração.</li>
+  <li><strong>Amostra pequena.</strong> 76 ruins, só 20 no teste; cerca de 5 eventos por parâmetro.</li>
+  <li><strong>Dados antigos e limpos demais.</strong> Um banco tcheco dos anos 1990; em dados reais o ganho deve ser menor.</li>
+  <li><strong>Scorecard dentro da amostra</strong> e resultados ilustrativos: nada disto é um modelo de produção.</li>
+</ul>
+<p>Lista completa: <a href="https://github.com/romulohsp21/cashflow-credit-score#limitations">README, seção Limitations</a>.</p>
+</div>
+</section>
+
+<section id="referencias">
+<h2>Referências</h2>
+<ol class="refs">
+  <li>BERKA, P., 1999. <em>Guide to the financial data set</em>. PKDD'99 Discovery Challenge, Praga.</li>
+  <li>HANLEY, J. A.; McNEIL, B. J., 1982. The meaning and use of the area under a receiver operating characteristic (ROC) curve.
+  <em>Radiology</em>, 143(1), 29–36.</li>
+  <li>ALBERT, A.; ANDERSON, J. A., 1984. On the existence of maximum likelihood estimates in logistic regression models.
+  <em>Biometrika</em>, 71(1), 1–10.</li>
+  <li>EFRON, B.; TIBSHIRANI, R. J., 1993. <em>An Introduction to the Bootstrap</em>. Chapman &amp; Hall.</li>
+  <li>SIDDIQI, N., 2006. <em>Credit Risk Scorecards: Developing and Implementing Intelligent Credit Scoring</em>. Wiley.</li>
+</ol>
+</section>
+
+<footer class="page">
+  <p>Todos os dados são públicos. Código sob licença MIT.</p>
+  <p>Construído com assistência de IA (Claude); o autor definiu as perguntas e conduziu o trabalho.</p>
+</footer>
+</main>
+
+<script type="application/json" id="data">{"headline":{"n_loans":682,"n_bad":76,"n_test":261,"n_test_bad":20,"oot_auc_base":0.7570539419087138,"oot_auc_main":0.912033195020747,"oot_auc_r5":0.9101659751037344,"oot_delta":0.1549792531120332,"oot_delta_ci":[0.024271422357546767,0.2864803004535148],"cv_auc_base":0.6273579989577904,"cv_auc_main":0.8542980284870593,"lr_stat":167.8530896746422,"lr_df":9,"lr_p":1.72758335248714e-31},"oot":{"y":[0,0,1,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,1,0,1,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"base":[0.0848,0.19939,0.245553,0.183069,0.050526,0.1717,0.143083,0.21104,0.140622,0.078183,0.10679,0.043378,0.176656,0.080272,0.122112,0.162141,0.191437,0.065131,0.067473,0.152913,0.083975,0.113086,0.14965,0.172917,0.115844,0.05333,0.1843,0.093916,0.093916,0.134256,0.197072,0.116517,0.224373,0.178622,0.041185,0.154608,0.059507,0.223002,0.186759,0.116952,0.162551,0.140466,0.209672,0.176282,0.230881,0.166662,0.174282,0.23007,0.098252,0.017061,0.228355,0.103596,0.094847,0.231309,0.224596,0.092404,0.067557,0.128704,0.077442,0.129166,0.156347,0.242789,0.105023,0.143365,0.037291,0.07768,0.160077,0.203483,0.16729,0.116664,0.221893,0.089506,0.078344,0.273161,0.166252,0.175338,0.227725,0.037151,0.1946,0.122179,0.045701,0.220578,0.068956,0.045539,0.068956,0.157391,0.103802,0.102722,0.222286,0.097902,0.13186,0.100062,0.060856,0.021355,0.160141,0.236297,0.156538,0.266758,0.202002,0.141227,0.149368,0.107944,0.193394,0.203293,0.050292,0.168243,0.128081,0.250794,0.148042,0.165911,0.145654,0.091439,0.103048,0.185227,0.062935,0.145798,0.216965,0.069148,0.057243,0.243589,0.177168,0.107968,0.106448,0.05908,0.122259,0.049723,0.179974,0.197086,0.189789,0.162658,0.156005,0.197898,0.154437,0.258248,0.164073,0.184369,0.109365,0.152762,0.138577,0.128549,0.06967,0.103767,0.168896,0.05873,0.181772,0.100228,0.108195,0.080556,0.152778,0.188489,0.034096,0.08806,0.16611,0.174158,0.187935,0.09389,0.058554,0.095877,0.087563,0.154741,0.107118,0.107118,0.238894,0.120761,0.110084,0.179344,0.11443,0.116889,0.106099,0.092959,0.198158,0.194727,0.018405,0.111243,0.177459,0.022361,0.235115,0.217234,0.080647,0.015492,0.107636,0.116032,0.116032,0.133862,0.192219,0.157346,0.243419,0.114605,0.118462,0.060005,0.163061,0.102008,0.095681,0.068851,0.225924,0.077736,0.190126,0.11444,0.148678,0.083674,0.075021,0.188266,0.167974,0.035149,0.023728,0.218149,0.216453,0.099015,0.04904,0.165636,0.129624,0.16069,0.143267,0.097919,0.223251,0.178043,0.093426,0.168099,0.222298,0.226809,0.165928,0.182303,0.08563,0.125678,0.1,0.21503,0.106948,0.211817,0.087562,0.1621,0.122641,0.115547,0.148859,0.065945,0.221719,0.07414,0.07414,0.051898,0.10024,0.08841,0.188765,0.116052,0.168292,0.146637,0.199313,0.088139,0.0855,0.019114,0.142432,0.114985,0.15955,0.07959,0.234443,0.17001,0.209731,0.159577,0.238435,0.111723,0.095311,0.170624,0.149772],"main":[0.055543,0.035519,0.901671,0.039225,0.054098,0.065957,0.05168,0.020955,0.005113,0.097109,0.20418,0.007933,0.101916,0.065259,1.0,0.016862,0.114194,0.061207,0.008891,1.0,0.018759,0.022414,0.194293,0.130525,0.028259,0.001975,0.031812,0.025852,0.023956,0.076231,0.030204,1.0,0.013228,0.274871,0.001772,0.158412,0.075532,0.136268,0.155334,0.068698,0.007375,0.032203,0.005305,0.060281,0.01202,0.017045,0.154742,0.043753,0.034035,0.019492,0.181248,0.028632,0.02272,0.169696,0.053341,0.035469,0.025158,0.002516,0.043804,0.086771,0.335454,0.070236,0.081621,0.040215,0.120631,0.03201,0.016491,0.003238,0.045176,0.030654,0.530731,0.153579,0.074407,1.0,0.015218,0.354943,0.120252,0.00521,0.683559,0.018132,0.00204,0.637943,0.00971,0.011892,0.005978,0.026648,0.349524,0.009347,0.097885,0.010849,0.020814,0.394372,0.008044,0.000769,0.037512,0.110885,0.310952,0.164464,0.106127,0.346793,0.513135,0.020805,0.00672,0.087696,0.025281,0.009399,0.16914,1.0,0.043332,0.035726,0.35134,0.174358,0.129515,0.010477,0.001096,0.039393,0.079827,0.075071,0.001507,0.03192,0.007974,0.127564,0.26703,0.002373,0.1021,0.000758,0.029304,0.370051,0.032223,0.087613,0.008389,0.011136,0.028361,0.432393,0.151426,0.081651,0.103076,0.005304,0.190434,0.030852,0.012422,0.004005,0.172285,0.020818,0.003382,0.020346,0.303894,0.057764,0.156688,0.725139,0.033049,1.0,0.147694,0.237487,0.019764,0.004664,0.032363,0.004977,0.184092,0.025434,0.078618,0.058313,0.071757,0.030851,0.105547,0.012165,0.022397,0.221218,0.006011,0.028296,0.008585,0.017676,0.014849,0.009269,0.05383,0.154297,0.04678,0.047165,0.015754,0.011844,0.110146,0.241615,0.161338,0.003245,0.005203,0.039532,0.120683,0.111602,0.10615,0.002723,0.128199,0.220489,0.035679,0.013026,0.025377,0.009394,0.072832,0.026403,0.015939,0.061139,0.019532,0.024737,0.475634,0.030669,0.007988,0.024849,0.01236,0.091975,0.001214,0.023579,0.391175,0.068996,0.165652,0.137461,1.0,0.013262,0.051791,0.035788,0.020313,0.049638,0.017381,0.220517,0.145627,0.006838,0.30285,0.022232,0.022644,0.011545,0.191868,0.014859,0.046963,0.031232,0.138524,0.000898,0.042445,0.088133,0.093949,0.035468,0.301383,0.077299,0.443253,0.172363,1.0,0.124609,0.139356,0.052714,0.021039,0.016258,0.006414,0.178174,0.002155,0.02769,0.031048,0.475994,0.031363,0.009998,0.510067,0.031561,0.01383,0.011706,0.09543],"r5":[0.053197,0.030101,0.875669,0.033457,0.064991,0.061288,0.067755,0.019838,0.001369,0.157109,0.25092,0.005906,0.1133,0.067231,0.424468,0.010233,0.102745,0.098101,0.009854,0.965808,0.012816,0.023996,0.21846,0.166892,0.013651,0.000768,0.030854,0.023389,0.021077,0.104962,0.019519,0.409714,0.008605,0.347162,0.000534,0.088813,0.055944,0.116488,0.197124,0.044231,0.00422,0.018761,0.00205,0.062968,0.006431,0.009869,0.198743,0.032879,0.031026,0.020878,0.352867,0.034028,0.017908,0.123861,0.041256,0.029406,0.015964,0.0011,0.038591,0.067819,0.489747,0.073766,0.098618,0.030159,0.145951,0.022459,0.006683,0.001022,0.032911,0.014271,0.675469,0.161208,0.052839,0.664447,0.007536,0.547705,0.133619,0.001648,0.829291,0.014147,0.000803,0.778572,0.006067,0.008914,0.003162,0.012557,0.3555,0.005061,0.146147,0.006696,0.012777,0.520924,0.006401,0.000149,0.035718,0.092676,0.426851,0.229679,0.124881,0.251611,0.588985,0.016318,0.004701,0.100908,0.027492,0.003148,0.131595,0.681183,0.045981,0.023934,0.433013,0.157794,0.162007,0.004809,0.000321,0.029719,0.08435,0.096508,0.000491,0.031195,0.003173,0.116014,0.192778,0.001362,0.084645,0.000178,0.027541,0.444294,0.022353,0.105613,0.004549,0.004258,0.013092,0.485954,0.17487,0.071077,0.160907,0.001901,0.286103,0.027908,0.006548,0.002363,0.237383,0.014872,0.001244,0.010687,0.329247,0.078233,0.126552,0.842906,0.030113,0.396209,0.201926,0.285877,0.025855,0.001622,0.043409,0.001653,0.231047,0.023243,0.075476,0.050834,0.050009,0.029921,0.080437,0.007667,0.015116,0.267751,0.002999,0.028389,0.003394,0.013418,0.012653,0.004579,0.048044,0.173156,0.077617,0.048912,0.01113,0.006842,0.097167,0.231206,0.136745,0.001589,0.002186,0.027286,0.108657,0.127767,0.116643,0.001313,0.204964,0.312856,0.030348,0.005944,0.01978,0.004973,0.074994,0.024936,0.012118,0.056973,0.013455,0.019555,0.469394,0.027964,0.006638,0.015094,0.010116,0.138162,0.000874,0.015003,0.396649,0.069485,0.278482,0.211266,0.533144,0.008211,0.049642,0.023758,0.009737,0.052577,0.016814,0.297841,0.137308,0.004022,0.320077,0.015775,0.014293,0.006131,0.190914,0.014299,0.037769,0.029339,0.131409,0.000331,0.030267,0.083604,0.091216,0.042112,0.403585,0.059571,0.51055,0.234419,0.693297,0.11529,0.181605,0.045823,0.012197,0.018121,0.003404,0.145527,0.00125,0.037594,0.01936,0.602046,0.026543,0.007364,0.55122,0.01409,0.008314,0.004906,0.141086]},"scorecard":{"teaching":{"base":585,"factor":28.85390081777927,"offset":487.1228762045055,"corr":0.9630446635927088,"auc_model":0.8810144172311968,"auc_card":0.8732195587979851,"knocked_out":21,"vars":[{"var":"log_amount","label":"Valor do empréstimo","bins":[{"label":"até 53,1 mil CZK","points":11,"n":137},{"label":"53,1 mil – 91,6 mil CZK","points":4,"n":136},{"label":"91,6 mil – 155,6 mil CZK","points":-1,"n":136},{"label":"155,6 mil – 239,4 mil CZK","points":-5,"n":136},{"label":"acima de 239,4 mil CZK","points":-10,"n":137}]},{"var":"duration","label":"Prazo","bins":[{"label":"12 meses","points":-5,"n":131},{"label":"24 meses","points":-2,"n":138},{"label":"36 meses","points":0,"n":130},{"label":"48 meses","points":2,"n":138},{"label":"60 meses","points":5,"n":145}]},{"var":"age","label":"Idade","bins":[{"label":"até 25 anos","points":1,"n":138},{"label":"25 – 33 anos","points":0,"n":135},{"label":"33 – 42 anos","points":0,"n":136},{"label":"42 – 51 anos","points":0,"n":136},{"label":"acima de 51 anos","points":-1,"n":137}]},{"var":"female","label":"Sexo","bins":[{"label":"homem","points":3,"n":334},{"label":"mulher","points":-2,"n":348}]},{"var":"unemp96","label":"Desemprego no distrito (1996)","bins":[{"label":"até 1,81%","points":3,"n":142},{"label":"1,81 – 2,87%","points":1,"n":133},{"label":"2,87 – 3,98%","points":0,"n":141},{"label":"3,98 – 5,44%","points":-1,"n":146},{"label":"acima de 5,44%","points":-3,"n":120}]},{"var":"log_avg_salary","label":"Salário médio do distrito","bins":[{"label":"até 8.442 CZK/mês","points":-4,"n":137},{"label":"8.442 – 8.772 CZK/mês","points":-3,"n":141},{"label":"8.772 – 9.307 CZK/mês","points":-1,"n":141},{"label":"9.307 – 10.177 CZK/mês","points":2,"n":147},{"label":"acima de 10.177 CZK/mês","points":10,"n":116}]},{"var":"avg_balance","label":"Saldo médio","bins":[{"label":"até 28,4 mil CZK","points":-31,"n":137},{"label":"28,4 mil – 36,4 mil CZK","points":-15,"n":136},{"label":"36,4 mil – 44,6 mil CZK","points":-2,"n":136},{"label":"44,6 mil – 55,1 mil CZK","points":14,"n":136},{"label":"acima de 55,1 mil CZK","points":33,"n":137}]},{"var":"min_balance","label":"Saldo mínimo","bins":[{"label":"até 5,5 mil CZK","points":-55,"n":137},{"label":"5,5 mil – 15,0 mil CZK","points":-19,"n":136},{"label":"15,0 mil – 20,1 mil CZK","points":3,"n":136},{"label":"20,1 mil – 26,3 mil CZK","points":19,"n":136},{"label":"acima de 26,3 mil CZK","points":48,"n":137}]},{"var":"log_inflow","label":"Entrada média mensal","bins":[{"label":"até 15,0 mil CZK/mês","points":12,"n":137},{"label":"15,0 mil – 21,2 mil CZK/mês","points":5,"n":136},{"label":"21,2 mil – 29,0 mil CZK/mês","points":0,"n":136},{"label":"29,0 mil – 43,1 mil CZK/mês","points":-6,"n":136},{"label":"acima de 43,1 mil CZK/mês","points":-12,"n":137}]},{"var":"inflow_cv","label":"Volatilidade das entradas (CV)","bins":[{"label":"até 0,172","points":10,"n":137},{"label":"0,17200 – 0,17201","points":10,"n":136},{"label":"0,172 – 0,483","points":8,"n":136},{"label":"0,483 – 0,777","points":-6,"n":136},{"label":"acima de 0,777","points":-19,"n":137}]},{"var":"regular_share","label":"Fração de entradas regulares","bins":[{"label":"até 99,6%","points":3,"n":545},{"label":"acima de 99,6%","points":-8,"n":137}]},{"var":"out_in_ratio","label":"Saídas / entradas","bins":[{"label":"até 0,86","points":0,"n":137},{"label":"0,86 – 0,96","points":0,"n":136},{"label":"0,96 – 1,03","points":0,"n":136},{"label":"1,03 – 1,11","points":0,"n":136},{"label":"acima de 1,11","points":0,"n":137}]},{"var":"pay_to_inflow","label":"Prestação / entrada mensal","bins":[{"label":"até 8,2%","points":9,"n":137},{"label":"8,2 – 13,0%","points":6,"n":136},{"label":"13,0 – 15,4%","points":3,"n":136},{"label":"15,4 – 23,2%","points":1,"n":136},{"label":"acima de 23,2%","points":-16,"n":137}]},{"var":"balance_sd","label":"Desvio-padrão do saldo","bins":[{"label":"até 7,3 mil CZK","points":20,"n":137},{"label":"7,3 mil – 11,1 mil CZK","points":11,"n":136},{"label":"11,1 mil – 16,1 mil CZK","points":1,"n":136},{"label":"16,1 mil – 20,2 mil CZK","points":-10,"n":136},{"label":"acima de 20,2 mil CZK","points":-22,"n":137}]}],"bands":[{"band":"knock-out: negative balance","loans":21,"bad":21,"bad_rate":1.0},{"band":"<=560","loans":198,"bad":43,"bad_rate":0.21717171717171718},{"band":"561-600","loans":188,"bad":7,"bad_rate":0.03723404255319149},{"band":"601-640","loans":154,"bad":3,"bad_rate":0.01948051948051948},{"band":"641-680","loans":85,"bad":2,"bad_rate":0.023529411764705882},{"band":">680","loans":36,"bad":0,"bad_rate":0.0}]},"preregistered":{"base":545,"factor":28.85390081777927,"offset":487.1228762045055,"corr":0.9548988902718025,"auc_model":0.8869854090672225,"auc_card":0.8771278443633836,"knocked_out":0,"vars":[{"var":"log_amount","label":"Valor do empréstimo","bins":[{"label":"até 53,1 mil CZK","points":18,"n":137},{"label":"53,1 mil – 91,6 mil CZK","points":6,"n":136},{"label":"91,6 mil – 155,6 mil CZK","points":-1,"n":136},{"label":"155,6 mil – 239,4 mil CZK","points":-8,"n":136},{"label":"acima de 239,4 mil CZK","points":-16,"n":137}]},{"var":"duration","label":"Prazo","bins":[{"label":"12 meses","points":-9,"n":131},{"label":"24 meses","points":-5,"n":138},{"label":"36 meses","points":0,"n":130},{"label":"48 meses","points":4,"n":138},{"label":"60 meses","points":9,"n":145}]},{"var":"age","label":"Idade","bins":[{"label":"até 25 anos","points":1,"n":138},{"label":"25 – 33 anos","points":1,"n":135},{"label":"33 – 42 anos","points":0,"n":136},{"label":"42 – 51 anos","points":-1,"n":136},{"label":"acima de 51 anos","points":-1,"n":137}]},{"var":"female","label":"Sexo","bins":[{"label":"homem","points":2,"n":334},{"label":"mulher","points":-1,"n":348}]},{"var":"unemp96","label":"Desemprego no distrito (1996)","bins":[{"label":"até 1,81%","points":-2,"n":142},{"label":"1,81 – 2,87%","points":-1,"n":133},{"label":"2,87 – 3,98%","points":0,"n":141},{"label":"3,98 – 5,44%","points":1,"n":146},{"label":"acima de 5,44%","points":2,"n":120}]},{"var":"log_avg_salary","label":"Salário médio do distrito","bins":[{"label":"até 8.442 CZK/mês","points":-3,"n":137},{"label":"8.442 – 8.772 CZK/mês","points":-2,"n":141},{"label":"8.772 – 9.307 CZK/mês","points":-1,"n":141},{"label":"9.307 – 10.177 CZK/mês","points":1,"n":147},{"label":"acima de 10.177 CZK/mês","points":7,"n":116}]},{"var":"avg_balance","label":"Saldo médio","bins":[{"label":"até 28,4 mil CZK","points":-23,"n":137},{"label":"28,4 mil – 36,4 mil CZK","points":-11,"n":136},{"label":"36,4 mil – 44,6 mil CZK","points":-1,"n":136},{"label":"44,6 mil – 55,1 mil CZK","points":10,"n":136},{"label":"acima de 55,1 mil CZK","points":24,"n":137}]},{"var":"min_balance","label":"Saldo mínimo","bins":[{"label":"até 5,5 mil CZK","points":-40,"n":137},{"label":"5,5 mil – 15,0 mil CZK","points":-14,"n":136},{"label":"15,0 mil – 20,1 mil CZK","points":2,"n":136},{"label":"20,1 mil – 26,3 mil CZK","points":14,"n":136},{"label":"acima de 26,3 mil CZK","points":35,"n":137}]},{"var":"neg_months","label":"Meses com saldo negativo","bins":[{"label":"nenhum","points":37,"n":661},{"label":"1 mês","points":-679,"n":13},{"label":"2 a 5 meses","points":-1752,"n":8}]},{"var":"log_inflow","label":"Entrada média mensal","bins":[{"label":"até 15,0 mil CZK/mês","points":3,"n":137},{"label":"15,0 mil – 21,2 mil CZK/mês","points":1,"n":136},{"label":"21,2 mil – 29,0 mil CZK/mês","points":0,"n":136},{"label":"29,0 mil – 43,1 mil CZK/mês","points":-2,"n":136},{"label":"acima de 43,1 mil CZK/mês","points":-3,"n":137}]},{"var":"inflow_cv","label":"Volatilidade das entradas (CV)","bins":[{"label":"até 0,172","points":10,"n":137},{"label":"0,17200 – 0,17201","points":10,"n":136},{"label":"0,172 – 0,483","points":8,"n":136},{"label":"0,483 – 0,777","points":-5,"n":136},{"label":"acima de 0,777","points":-19,"n":137}]},{"var":"regular_share","label":"Fração de entradas regulares","bins":[{"label":"até 99,6%","points":3,"n":545},{"label":"acima de 99,6%","points":-6,"n":137}]},{"var":"out_in_ratio","label":"Saídas / entradas","bins":[{"label":"até 0,86","points":-4,"n":137},{"label":"0,86 – 0,96","points":-1,"n":136},{"label":"0,96 – 1,03","points":0,"n":136},{"label":"1,03 – 1,11","points":1,"n":136},{"label":"acima de 1,11","points":4,"n":137}]},{"var":"pay_to_inflow","label":"Prestação / entrada mensal","bins":[{"label":"até 8,2%","points":7,"n":137},{"label":"8,2 – 13,0%","points":4,"n":136},{"label":"13,0 – 15,4%","points":2,"n":136},{"label":"15,4 – 23,2%","points":1,"n":136},{"label":"acima de 23,2%","points":-12,"n":137}]},{"var":"balance_sd","label":"Desvio-padrão do saldo","bins":[{"label":"até 7,3 mil CZK","points":18,"n":137},{"label":"7,3 mil – 11,1 mil CZK","points":10,"n":136},{"label":"11,1 mil – 16,1 mil CZK","points":1,"n":136},{"label":"16,1 mil – 20,2 mil CZK","points":-10,"n":136},{"label":"acima de 20,2 mil CZK","points":-20,"n":137}]}],"bands":[{"band":"<=560","loans":204,"bad":61,"bad_rate":0.29901960784313725},{"band":"561-600","loans":237,"bad":11,"bad_rate":0.046413502109704644},{"band":"601-640","loans":177,"bad":4,"bad_rate":0.022598870056497175},{"band":"641-680","loans":55,"bad":0,"bad_rate":0.0},{"band":">680","loans":9,"bad":0,"bad_rate":0.0}]}}}</script>
+<script>
+(function () {
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent);
+const NS = 'http://www.w3.org/2000/svg';
+const nf = (x, d) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+const pct = (x, d = 1) => nf(100 * x, d) + '%';
+const sgn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+const COL = { base: 'var(--s-base)', main: 'var(--s-main)' };
+const NAME = { base: 'Modelo base', main: 'Base + fluxo de caixa', r5: 'Base + fluxo de caixa sem saldo negativo (R5)' };
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, attrs) { const t = el('text', Object.assign({ x, y }, attrs || {}), parent); t.textContent = s; return t; }
+function h(tag, cls, s) { const e = document.createElement(tag); if (cls) e.className = cls; if (s !== undefined) e.textContent = s; return e; }
+function lin(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / (d1 - d0) * (r1 - r0); f.inv = p => d0 + (p - r0) / (r1 - r0) * (d1 - d0); return f; }
+function path(pts, x, y) { return pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(''); }
+function seg(id, onChange) {
+  const root = document.getElementById(id);
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    root.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    onChange(b.dataset.v);
+  });
+  return () => root.querySelector('[aria-pressed=true]').dataset.v;
+}
+function legend(id, items) {
+  const L = document.getElementById(id); L.textContent = '';
+  items.forEach(([col, label]) => {
+    const s = h('span'); const k = h('i', 'key'); k.style.borderTopColor = col;
+    s.appendChild(k); s.appendChild(document.createTextNode(label)); L.appendChild(s);
+  });
+}
+function makeTip(panel) {
+  const t = h('div', 'tip'); t.setAttribute('aria-hidden', 'true'); panel.appendChild(t);
+  return {
+    show(title, rows, clientX, clientY) {
+      t.textContent = '';
+      t.appendChild(h('div', 'tt', title));
+      rows.forEach(r => {
+        const row = h('div', 'row');
+        const k = h('i', 'key'); k.style.borderTopColor = r.col; k.style.width = '14px'; row.appendChild(k);
+        row.appendChild(h('b', null, r.value)); row.appendChild(h('span', null, r.label)); t.appendChild(row);
+      });
+      t.style.display = 'block';
+      const pr = panel.getBoundingClientRect();
+      let left = clientX - pr.left + 14, top = clientY - pr.top + 14;
+      if (left + t.offsetWidth > pr.width - 6) left = clientX - pr.left - t.offsetWidth - 14;
+      if (left < 6) left = 6;
+      t.style.left = left + 'px'; t.style.top = top + 'px';
+    },
+    hide() { t.style.display = 'none'; }
+  };
+}
+// chart frame: gridlines, ticks, axis titles
+function frame(svg, o) {
+  const g = el('g', {}, svg), m = o.m;
+  o.yt.forEach(v => { const yy = o.y(v); el('line', { x1: m.l, x2: o.W - m.r, y1: yy, y2: yy, class: 'grid' }, g);
+    txt(g, m.l - 8, yy + 4, pct(v, 0), { class: 'tick', 'text-anchor': 'end' }); });
+  o.xt.forEach(v => { const xx = o.x(v); txt(g, xx, o.H - m.b + 18, pct(v, 0), { class: 'tick', 'text-anchor': 'middle' }); });
+  el('line', { x1: m.l, x2: o.W - m.r, y1: o.H - m.b, y2: o.H - m.b, class: 'axis' }, g);
+  txt(g, (m.l + o.W - m.r) / 2, o.H - 8, o.xl, { class: 'axt', 'text-anchor': 'middle' });
+  const cy = (m.t + o.H - m.b) / 2;
+  txt(g, 14, cy, o.yl, { class: 'axt', 'text-anchor': 'middle', transform: `rotate(-90 14 ${cy})` });
+  return g;
+}
+function newSvg(host, label) {
+  host.textContent = '';
+  const W = Math.max(300, Math.round(host.clientWidth || 640));
+  const H = W < 520 ? Math.round(W * 0.82) : Math.min(400, Math.round(W * 0.56));
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': label, tabindex: '0' }, host);
+  return { svg, W, H };
+}
+function ticks(max, step) { const t = []; for (let v = 0; v <= max + 1e-9; v += step) t.push(+v.toFixed(6)); return t; }
+const M = { t: 14, r: 16, b: 46, l: 52 };
+
+const Y = D.oot.y, NPOS = Y.reduce((a, b) => a + b, 0), NNEG = Y.length - NPOS;
+
+// ------------------------------------------------------------------ 1. ROC
+function roc(p) {
+  const idx = p.map((_, i) => i).sort((a, b) => p[b] - p[a]);
+  let tp = 0, fp = 0; const pts = [[0, 0]];
+  for (let k = 0; k < idx.length; k++) {
+    const i = idx[k]; if (Y[i]) tp++; else fp++;
+    if (k === idx.length - 1 || p[idx[k + 1]] !== p[i]) pts.push([fp / NNEG, tp / NPOS]);
+  }
+  return pts;
+}
+function tprAt(pts, f) { let best = 0; for (const [x, t] of pts) if (x <= f + 1e-12 && t > best) best = t; return best; }
+const ROC = { base: roc(D.oot.base), main: roc(D.oot.main), r5: roc(D.oot.r5) };
+const AUC = { base: D.headline.oot_auc_base, main: D.headline.oot_auc_main, r5: D.headline.oot_auc_r5 };
+const rocTip = makeTip(document.getElementById('p-roc'));
+const rocVar = seg('roc-var', drawRoc);
+function drawRoc() {
+  const v = rocVar();
+  legend('roc-legend', [[COL.base, `${NAME.base} · AUC ${nf(AUC.base, 3)}`], [COL.main, `${NAME[v]} · AUC ${nf(AUC[v], 3)}`]]);
+  const { svg, W, H } = newSvg(document.getElementById('roc-chart'), 'Curva ROC fora do tempo dos dois modelos');
+  const m = M, x = lin(0, 1, m.l, W - m.r), y = lin(0, 1, H - m.b, m.t);
+  frame(svg, { W, H, m, x, y, xt: ticks(1, 0.2), yt: ticks(1, 0.2),
+    xl: 'Bons recusados (taxa de falso positivo)', yl: 'Ruins barrados (sensibilidade)' });
+  el('line', { x1: x(0), y1: y(0), x2: x(1), y2: y(1), class: 'ref' }, svg);
+  txt(svg, x(0.62), y(0.55), 'sorteio', { class: 'reflabel', 'text-anchor': 'start' });
+  const series = [['base', ROC.base], [v, ROC[v]]];
+  series.forEach(([k, pts]) => el('path', { d: path(pts, x, y), class: 'ln', stroke: k === 'base' ? COL.base : COL.main }, svg));
+  // direct labels (skipped on narrow screens; the legend carries identity)
+  const fl = 0.22;
+  if (W >= 520) [['base', 'base', 14], [v, 'fluxo de caixa', -10]].forEach(([k, lab, dy]) => {
+    txt(svg, x(fl) + 6, y(tprAt(ROC[k], fl)) + dy, lab, { class: 'dlabel' });
+  });
+  const xh = el('line', { y1: m.t, y2: H - m.b, class: 'xhair', visibility: 'hidden' }, svg);
+  const dots = series.map(([k]) => el('circle', { r: 4, class: 'dot', fill: k === 'base' ? COL.base : COL.main, visibility: 'hidden' }, svg));
+  let cur = 0.1;
+  function show(f, cx, cy) {
+    cur = Math.min(1, Math.max(0, f));
+    const X = x(cur); xh.setAttribute('x1', X); xh.setAttribute('x2', X); xh.setAttribute('visibility', 'visible');
+    const rows = series.map(([k, pts], i) => {
+      const t = tprAt(pts, cur); dots[i].setAttribute('cx', X); dots[i].setAttribute('cy', y(t)); dots[i].setAttribute('visibility', 'visible');
+      return { col: k === 'base' ? COL.base : COL.main, value: pct(t, 0), label: ' dos ruins · ' + (k === 'base' ? 'base' : 'fluxo de caixa') };
+    }).reverse();
+    rocTip.show(`Recusando ${pct(cur, 0)} dos bons`, rows, cx, cy);
+  }
+  function hide() { xh.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); rocTip.hide(); }
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * W / r.width;
+    show(Math.round(x.inv(px) * 100) / 100, e.clientX, e.clientY); });
+  hit.addEventListener('pointerleave', hide);
+  svg.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+    const nf_ = Math.round((cur + (e.key === 'ArrowRight' ? 0.01 : -0.01)) * 100) / 100;
+    const r = svg.getBoundingClientRect(); show(nf_, r.left + x(Math.min(1, Math.max(0, nf_))) * r.width / W, r.top + r.height * 0.3);
+  });
+  svg.addEventListener('focus', () => { const r = svg.getBoundingClientRect(); show(cur, r.left + x(cur) * r.width / W, r.top + r.height * 0.3); });
+  svg.addEventListener('blur', hide);
+}
+
+// ------------------------------------------------------------------ 2. cut-off simulator (approval-rate rule)
+const simTip = makeTip(document.getElementById('p-sim'));
+const range = document.getElementById('sim-range'), out = document.getElementById('sim-out');
+range.addEventListener('input', () => updateSim());
+function approve(p, rate) {
+  const n = p.length, a = new Array(n).fill(false), k = Math.round(rate * n);
+  const o = p.map((_, i) => i).sort((i, j) => p[i] - p[j]); for (let j = 0; j < k; j++) a[o[j]] = true;
+  let ag = 0, ab = 0, rg = 0, rb = 0;
+  for (let i = 0; i < n; i++) { if (a[i]) { if (Y[i]) ab++; else ag++; } else { if (Y[i]) rb++; else rg++; } }
+  return { ag, ab, rg, rb, n };
+}
+function strategy(p) { // approval rate -> bad rate among approved, approving lowest PD first
+  const o = p.map((_, i) => i).sort((i, j) => p[i] - p[j]); let bad = 0; const pts = [];
+  o.forEach((i, k) => { bad += Y[i]; pts.push([(k + 1) / p.length, bad / (k + 1)]); });
+  return pts;
+}
+const STRAT = { base: strategy(D.oot.base), main: strategy(D.oot.main) };
+let simGeom = null;
+function card(key, r) {
+  const c = h('div', 'simcard'), t = h('h4'), k = h('i', 'key'); k.style.borderTopColor = COL[key];
+  t.appendChild(k); t.appendChild(document.createTextNode(NAME[key])); c.appendChild(t);
+  const dl = h('dl', 'metrics'), appr = r.ag + r.ab;
+  [['Ruins entre aprovados', appr ? `${pct(r.ab / appr)} (${r.ab} de ${appr})` : '—'],
+   ['Ruins barrados', `${r.rb} de ${r.rb + r.ab}`], ['Bons recusados', `${r.rg} de ${r.rg + r.ag}`]]
+    .forEach(([a, b]) => { dl.appendChild(h('dt', null, a)); dl.appendChild(h('dd', null, b)); });
+  c.appendChild(dl); return c;
+}
+function updateSim() {
+  const val = +range.value / 100;
+  out.textContent = pct(val, 0);
+  const R = { base: approve(D.oot.base, val), main: approve(D.oot.main, val) };
+  const cards = document.getElementById('sim-cards'); cards.textContent = '';
+  cards.appendChild(card('base', R.base)); cards.appendChild(card('main', R.main));
+  if (simGeom) {
+    const { x, y, dots, ymax } = simGeom;
+    ['base', 'main'].forEach((key, i) => { const r = R[key], a = (r.ag + r.ab) / r.n, b = (r.ag + r.ab) ? r.ab / (r.ag + r.ab) : 0;
+      dots[i].setAttribute('cx', x(a)); dots[i].setAttribute('cy', y(Math.min(b, ymax))); });
+  }
+}
+function drawSim() {
+  legend('sim-legend', [[COL.base, NAME.base], [COL.main, NAME.main]]);
+  const { svg, W, H } = newSvg(document.getElementById('sim-chart'), 'Taxa de ruins entre aprovados por taxa de aprovação, dois modelos');
+  const m = M, S = { base: STRAT.base.filter(p => p[0] >= 0.05), main: STRAT.main.filter(p => p[0] >= 0.05) };
+  const ymax = Math.max(0.1, Math.ceil(Math.max(...S.base.map(p => p[1]), ...S.main.map(p => p[1])) * 50) / 50);
+  const x = lin(0, 1, m.l, W - m.r), y = lin(0, ymax, H - m.b, m.t);
+  frame(svg, { W, H, m, x, y, xt: ticks(1, 0.2), yt: ticks(ymax, ymax > 0.12 ? 0.04 : 0.02),
+    xl: 'Taxa de aprovação', yl: 'Ruins entre os aprovados' });
+  const all = D.headline.n_test_bad / D.headline.n_test;
+  el('line', { x1: x(0), x2: x(1), y1: y(all), y2: y(all), class: 'ref' }, svg);
+  txt(svg, x(0) + 4, y(all) - 6, `aprovar todos: ${pct(all)}`, { class: 'reflabel' });
+  el('path', { d: path(S.base, x, y), class: 'ln', stroke: COL.base }, svg);
+  el('path', { d: path(S.main, x, y), class: 'ln', stroke: COL.main }, svg);
+  const xh = el('line', { y1: m.t, y2: H - m.b, class: 'xhair', visibility: 'hidden' }, svg);
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  const dots = [el('circle', { r: 5, class: 'dot', fill: COL.base }, svg), el('circle', { r: 5, class: 'dot', fill: COL.main }, svg)];
+  dots.forEach(d => d.style.pointerEvents = 'none');
+  const n = Y.length;
+  hit.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * W / r.width;
+    const k = Math.min(n, Math.max(Math.ceil(0.05 * n), Math.round(x.inv(px) * n))); const a = k / n;
+    xh.setAttribute('x1', x(a)); xh.setAttribute('x2', x(a)); xh.setAttribute('visibility', 'visible');
+    simTip.show(`Aprovando ${pct(a, 0)} (${k} empréstimos)`, [
+      { col: COL.main, value: pct(STRAT.main[k - 1][1]), label: 'ruins · fluxo de caixa' },
+      { col: COL.base, value: pct(STRAT.base[k - 1][1]), label: 'ruins · base' }], e.clientX, e.clientY);
+  });
+  hit.addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); simTip.hide(); });
+  simGeom = { x, y, dots, ymax };
+  updateSim();
+}
+
+// ------------------------------------------------------------------ 3. scorecard calculator
+const SC = D.scorecard, SEL = { teaching: {}, preregistered: {} }; let KO = false;
+const scVer = seg('sc-ver', drawCard);
+function defBin(v) { return v.bins.length >= 5 ? 2 : 0; }
+function bandOf(score, bands) {
+  const lab = score <= 560 ? '<=560' : score <= 600 ? '561-600' : score <= 640 ? '601-640' : score <= 680 ? '641-680' : '>680';
+  return bands.find(b => b.band === lab);
+}
+const BAND_PT = { '<=560': 'até 560', '561-600': '561–600', '601-640': '601–640', '641-680': '641–680', '>680': 'acima de 680' };
+function binButton(label, pts, pressed, onClick) {
+  const b = h('button', 'bin'); b.type = 'button'; b.setAttribute('aria-pressed', String(pressed));
+  b.appendChild(h('span', 'bp', pts)); b.appendChild(document.createTextNode(label));
+  b.addEventListener('click', onClick); return b;
+}
+function drawCard() {
+  const ver = scVer(), c = SC[ver], body = document.getElementById('sc-body'); body.textContent = '';
+  if (ver === 'teaching') {
+    const tr = h('tr'), th = h('th', null, 'Algum mês com saldo negativo (regra de corte)'); th.scope = 'row'; tr.appendChild(th);
+    [[false, 'nenhum: segue para os pontos', 'pontuar'], [true, '1 ou mais: recusar ou encaminhar', 'corte']].forEach(([val, lab, p]) => {
+      const td = h('td'); td.appendChild(binButton(lab, p, KO === val, () => { KO = val; drawCard(); })); tr.appendChild(td);
+    });
+    for (let i = 2; i < 5; i++) tr.appendChild(h('td'));
+    body.appendChild(tr);
+  }
+  c.vars.forEach(v => {
+    if (SEL[ver][v.var] === undefined) SEL[ver][v.var] = defBin(v);
+    const tr = h('tr'), th = h('th', null, v.label); th.scope = 'row'; tr.appendChild(th);
+    v.bins.forEach((b, i) => {
+      const td = h('td');
+      td.appendChild(binButton(`${b.label} · ${b.n} empr.`, sgn(b.points), SEL[ver][v.var] === i, () => { SEL[ver][v.var] = i; drawCard(); }));
+      tr.appendChild(td);
+    });
+    for (let i = v.bins.length; i < 5; i++) tr.appendChild(h('td'));
+    body.appendChild(tr);
+  });
+  const sum = c.vars.reduce((a, v) => a + v.bins[SEL[ver][v.var]].points, 0), score = c.base + sum;
+  const pd = 1 / (1 + Math.exp((score - c.offset) / c.factor));
+  const tot = document.getElementById('sc-total'); tot.textContent = '';
+  function tile(label, value, note) { const k = h('div', 'kpi'); k.appendChild(h('div', 'label', label)); k.appendChild(h('div', 'value', value)); k.appendChild(h('div', 'note', note)); tot.appendChild(k); }
+  const note = document.getElementById('sc-note');
+  if (ver === 'teaching' && KO) {
+    const ko = c.bands.find(b => b.band.startsWith('knock'));
+    tile('Decisão', 'Corte', 'recusar ou encaminhar, sem pontuar');
+    tile('Na amostra', `${ko.bad} de ${ko.loans}`, 'empréstimos com saldo negativo ficaram ruins');
+    note.textContent = 'Regra post hoc: a variável de saldo negativo separa as classes por completo, então ela vira uma regra de política em vez de pontos.';
+    return;
+  }
+  const bd = bandOf(score, c.bands);
+  tile('Pontos', nf(score, 0), `${c.base} de base ${sum >= 0 ? '+' : '−'} ${Math.abs(sum)} das faixas`);
+  tile('PD implícita', pct(pd, pd < 0.01 ? 2 : 1), 'pela escala do scorecard');
+  tile('Faixa de score', BAND_PT[bd.band], bd ? `${pct(bd.bad_rate)} de ruins observados (${bd.bad} de ${bd.loans})` : '');
+  note.textContent = ver === 'teaching'
+    ? 'Pontos do modelo R5 (sem a variável de saldo negativo), estimado na amostra completa; taxas observadas dentro da amostra, sem os 21 cortados pela regra.'
+    : 'Pontos do modelo pré-registrado. Veja a linha de saldo negativo: centenas de pontos, efeito da separação perfeita (o coeficiente não tem estimativa finita).';
+}
+
+// ------------------------------------------------------------------ init + resize
+function drawAll() { drawRoc(); drawSim(); }
+drawAll(); drawCard();
+let rt = null, lastW = window.innerWidth;
+window.addEventListener('resize', () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(drawAll, 150); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+cohort,any_negative_month,loans,bad,bad_rate
+OOT test,0,253,12,0.04743083003952569
+OOT test,1,8,8,1.0
+OOT train,0,408,43,0.1053921568627451
+OOT train,1,13,13,1.0

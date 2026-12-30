@@ -1,0 +1,16 @@
+name,variable,block,auc_raw,auc_oriented,direction
+min_balance,minimum balance (10k CZK),cash flow,0.1544098488796248,0.8455901511203752,higher -> less bad
+avg_balance,average balance (10k CZK),cash flow,0.27551241966301887,0.7244875803369811,higher -> less bad
+inflow_cv,inflow coefficient of variation,cash flow,0.6835917144346014,0.6835917144346014,higher -> more bad
+pay_to_inflow,instalment / monthly inflow,cash flow,0.6676654507556019,0.6676654507556019,higher -> more bad
+log_amount,log loan amount,baseline,0.6388201320132012,0.6388201320132012,higher -> more bad
+neg_months,months with negative balance,cash flow,0.6381578947368421,0.6381578947368421,higher -> more bad
+balance_sd,balance std. dev. (10k CZK),cash flow,0.5906939378148341,0.5906939378148341,higher -> more bad
+regular_share,share of regular inflows,cash flow,0.4153096230675699,0.5846903769324301,higher -> less bad
+log_inflow,log mean monthly inflow,cash flow,0.43929129755080776,0.5607087024491922,higher -> less bad
+unemp96,district unemployment 1996 (%),baseline,0.5420900642695848,0.5420900642695848,higher -> more bad
+log_avg_salary,log district average salary,baseline,0.47676741358346364,0.5232325864165364,higher -> less bad
+duration,duration (months),baseline,0.523102310231023,0.523102310231023,higher -> more bad
+female,female,baseline,0.5164365120722598,0.5164365120722598,higher -> more bad
+out_in_ratio,outflow / inflow,cash flow,0.5161108216084765,0.5161108216084765,higher -> more bad
+age,age (years),baseline,0.49780701754385964,0.5021929824561404,higher -> less bad
