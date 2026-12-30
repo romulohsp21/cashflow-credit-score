@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-AUTHOR = "Rômulo"
+AUTHOR = "Rômulo Henrique Sabino Pereira"
 REPO = "cashflow-credit-score"
 # Date on which run_all.py produced the current results/ (kept as a constant so that
 # re-running this script reproduces the page byte for byte; update it when results are re-run).
